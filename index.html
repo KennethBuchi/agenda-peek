@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agenda Peek</title>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f5f7fb;color:#1f2a44}
 header{background:#1f2a44;color:#fff;padding:18px 32px;display:flex;justify-content:space-between;align-items:center}
@@ -40,24 +39,26 @@ footer a{color:#1a73e8}
 <footer>Agenda Peek demo app &middot; <a href="privacy.html">Privacy Policy</a></footer>
 <script>
 const CLIENT_ID='1089975557712-pt3hcu61pcg0t7qqcmuvqda2a3vqcn9h.apps.googleusercontent.com';
+const REDIRECT='https://kennethbuchi.github.io/agenda-peek/';
 const SCOPES='openid email profile https://www.googleapis.com/auth/calendar.events.readonly';
-let token=null, client=null;
 function $(id){return document.getElementById(id)}
-window.onload=()=>{
- client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:async r=>{
-  if(!r.access_token) return; token=r.access_token;
-  const h={Authorization:'Bearer '+token};
-  const me=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:h})).json();
-  $('profile').textContent=me.name+' ('+me.email+')';
-  const now=new Date().toISOString();
-  const ev=await (await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5&singleEvents=true&orderBy=startTime&timeMin='+encodeURIComponent(now),{headers:h})).json();
-  const ul=$('events'); ul.innerHTML='';
-  (ev.items||[]).forEach(e=>{const li=document.createElement('li');const d=e.start.dateTime||e.start.date;li.textContent=new Date(d).toLocaleString()+'  -  '+(e.summary||'(no title)');ul.appendChild(li)});
-  if(!(ev.items||[]).length){ul.innerHTML='<li>No upcoming events.</li>'}
-  $('signin-card').classList.add('hidden');$('profile-card').classList.remove('hidden');$('events-card').classList.remove('hidden');
- }});
- $('signin').onclick=()=>client.requestAccessToken({prompt:'consent'});
- $('signout').onclick=()=>{if(token)google.accounts.oauth2.revoke(token,()=>{});token=null;$('signin-card').classList.remove('hidden');$('profile-card').classList.add('hidden');$('events-card').classList.add('hidden')};
+$('signin').onclick=()=>{
+ const p=new URLSearchParams({client_id:CLIENT_ID,redirect_uri:REDIRECT,response_type:'token',scope:SCOPES,prompt:'consent',include_granted_scopes:'true'});
+ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+p.toString();
 };
+async function load(token){
+ const h={Authorization:'Bearer '+token};
+ const me=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:h})).json();
+ $('profile').textContent=me.name+' ('+me.email+')';
+ const now=new Date().toISOString();
+ const ev=await (await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5&singleEvents=true&orderBy=startTime&timeMin='+encodeURIComponent(now),{headers:h})).json();
+ const ul=$('events'); ul.innerHTML='';
+ (ev.items||[]).forEach(e=>{const li=document.createElement('li');const d=e.start.dateTime||e.start.date;li.textContent=new Date(d).toLocaleString()+'  -  '+(e.summary||'(no title)');ul.appendChild(li)});
+ if(!(ev.items||[]).length){ul.innerHTML='<li>No upcoming events.</li>'}
+ $('signin-card').classList.add('hidden');$('profile-card').classList.remove('hidden');$('events-card').classList.remove('hidden');
+ $('signout').onclick=()=>{fetch('https://oauth2.googleapis.com/revoke?token='+token,{method:'POST',headers:{'Content-type':'application/x-www-form-urlencoded'}});$('signin-card').classList.remove('hidden');$('profile-card').classList.add('hidden');$('events-card').classList.add('hidden')};
+}
+const hp=new URLSearchParams(location.hash.slice(1));
+if(hp.get('access_token')){const t=hp.get('access_token');history.replaceState(null,'',REDIRECT);load(t)}
 </script>
 </body></html>
