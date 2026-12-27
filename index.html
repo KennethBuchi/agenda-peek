@@ -20,8 +20,8 @@ footer a{color:#1a73e8}
 <body>
 <header><strong>Agenda Peek</strong><nav><a href="./">Home</a><a href="privacy.html">Privacy Policy</a></nav></header>
 <main>
-<h1>See your next five events at a glance.</h1>
-<p>Agenda Peek is a simple demo app. Sign in with Google and it shows your name, your email address and your next five Google Calendar events. It only reads your calendar. It never creates, changes or deletes anything, and nothing is stored.</p>
+<h1>See how busy your week is at a glance.</h1>
+<p>Agenda Peek is a simple demo app. Sign in with Google and it shows your name, your email address and how many Google Calendar events you have in the next 7 days. It only reads your calendar. It never creates, changes or deletes anything, and nothing is stored.</p>
 <div class="card" id="signin-card">
 <button id="signin">Sign in with Google</button>
 <p style="font-size:14px;color:#6b7280;margin-bottom:0">By signing in you agree to our <a href="privacy.html">Privacy Policy</a>.</p>
@@ -32,7 +32,7 @@ footer a{color:#1a73e8}
 <button class="secondary" id="signout" style="margin:14px 0 0">Sign out</button>
 </div>
 <div class="card hidden" id="events-card">
-<div class="label">Your next five events (uses the calendar read-only permission)</div>
+<div class="label">Your week (uses the calendar read-only permission)</div>
 <ul id="events" style="list-style:none;padding:0;margin:0"></ul>
 </div>
 </main>
@@ -50,11 +50,10 @@ async function load(token){
  const h={Authorization:'Bearer '+token};
  const me=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:h})).json();
  $('profile').textContent=me.name+' ('+me.email+')';
- const now=new Date().toISOString();
- const ev=await (await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5&singleEvents=true&orderBy=startTime&timeMin='+encodeURIComponent(now),{headers:h})).json();
- const ul=$('events'); ul.innerHTML='';
- (ev.items||[]).forEach(e=>{const li=document.createElement('li');const d=e.start.dateTime||e.start.date;li.textContent=new Date(d).toLocaleString()+'  -  '+(e.summary||'(no title)');ul.appendChild(li)});
- if(!(ev.items||[]).length){ul.innerHTML='<li>No upcoming events.</li>'}
+ const now=new Date(); const end=new Date(now.getTime()+7*864e5);
+ const ev=await (await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=250&singleEvents=true&timeMin='+encodeURIComponent(now.toISOString())+'&timeMax='+encodeURIComponent(end.toISOString()),{headers:h})).json();
+ const n=(ev.items||[]).length;
+ $('events').innerHTML='<li style="font-size:22px;border:0">You have <strong>'+n+'</strong> event'+(n===1?'':'s')+' in the next 7 days.</li>';
  $('signin-card').classList.add('hidden');$('profile-card').classList.remove('hidden');$('events-card').classList.remove('hidden');
  $('signout').onclick=()=>{fetch('https://oauth2.googleapis.com/revoke?token='+token,{method:'POST',headers:{'Content-type':'application/x-www-form-urlencoded'}});$('signin-card').classList.remove('hidden');$('profile-card').classList.add('hidden');$('events-card').classList.add('hidden')};
 }
