@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agenda Peek</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f5f7fb;color:#1f2a44}
+header{background:#1f2a44;color:#fff;padding:18px 32px;display:flex;justify-content:space-between;align-items:center}
+header a{color:#fff;text-decoration:none;margin-left:20px;font-size:15px}
+main{max-width:760px;margin:40px auto;padding:0 24px}
+h1{font-size:34px;margin:0 0 10px}
+p{font-size:17px;line-height:1.6}
+.card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-top:24px}
+button{background:#1a73e8;color:#fff;border:0;border-radius:6px;padding:12px 22px;font-size:16px;cursor:pointer}
+button.secondary{background:#fff;color:#1a73e8;border:1px solid #1a73e8;margin-left:8px}
+.label{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:6px}
+li{padding:8px 0;border-bottom:1px solid #eef0f4;font-size:16px}
+footer{text-align:center;padding:30px;font-size:14px;color:#6b7280}
+footer a{color:#1a73e8}
+.hidden{display:none}
+</style></head>
+<body>
+<header><strong>Agenda Peek</strong><nav><a href="./">Home</a><a href="privacy.html">Privacy Policy</a></nav></header>
+<main>
+<h1>See your next five events at a glance.</h1>
+<p>Agenda Peek is a simple demo app. Sign in with Google and it shows your name, your email address and your next five Google Calendar events. It only reads your calendar. It never creates, changes or deletes anything, and nothing is stored.</p>
+<div class="card" id="signin-card">
+<button id="signin">Sign in with Google</button>
+<p style="font-size:14px;color:#6b7280;margin-bottom:0">By signing in you agree to our <a href="privacy.html">Privacy Policy</a>.</p>
+</div>
+<div class="card hidden" id="profile-card">
+<div class="label">Signed in as (uses the profile and email permissions)</div>
+<div id="profile" style="font-size:18px"></div>
+<button class="secondary" id="signout" style="margin:14px 0 0">Sign out</button>
+</div>
+<div class="card hidden" id="events-card">
+<div class="label">Your next five events (uses the calendar read-only permission)</div>
+<ul id="events" style="list-style:none;padding:0;margin:0"></ul>
+</div>
+</main>
+<footer>Agenda Peek demo app &middot; <a href="privacy.html">Privacy Policy</a></footer>
+<script>
+const CLIENT_ID='__CLIENT_ID__';
+const SCOPES='openid email profile https://www.googleapis.com/auth/calendar.events.readonly';
+let token=null, client=null;
+function $(id){return document.getElementById(id)}
+window.onload=()=>{
+ client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:async r=>{
+  if(!r.access_token) return; token=r.access_token;
+  const h={Authorization:'Bearer '+token};
+  const me=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:h})).json();
+  $('profile').textContent=me.name+' ('+me.email+')';
+  const now=new Date().toISOString();
+  const ev=await (await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5&singleEvents=true&orderBy=startTime&timeMin='+encodeURIComponent(now),{headers:h})).json();
+  const ul=$('events'); ul.innerHTML='';
+  (ev.items||[]).forEach(e=>{const li=document.createElement('li');const d=e.start.dateTime||e.start.date;li.textContent=new Date(d).toLocaleString()+'  -  '+(e.summary||'(no title)');ul.appendChild(li)});
+  if(!(ev.items||[]).length){ul.innerHTML='<li>No upcoming events.</li>'}
+  $('signin-card').classList.add('hidden');$('profile-card').classList.remove('hidden');$('events-card').classList.remove('hidden');
+ }});
+ $('signin').onclick=()=>client.requestAccessToken({prompt:'consent'});
+ $('signout').onclick=()=>{if(token)google.accounts.oauth2.revoke(token,()=>{});token=null;$('signin-card').classList.remove('hidden');$('profile-card').classList.add('hidden');$('events-card').classList.add('hidden')};
+};
+</script>
+</body></html>
